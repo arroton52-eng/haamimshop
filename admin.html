@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Haamimshop — Admin</title>
+  <style>
+    :root{--orange:#ff6a00;--line:#e4e4e4}*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#f5f5f5;color:#222}
+    #login{min-height:100vh;display:grid;place-items:center}.login-box{width:min(360px,calc(100% - 32px));background:#fff;border-radius:12px;padding:24px;box-shadow:0 8px 30px #0001}
+    input,select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit}button{border:0;border-radius:8px;padding:10px 13px;cursor:pointer}
+    .primary{background:var(--orange);color:#fff}.danger{background:#fee;color:#b00}.hidden{display:none!important}
+    header{background:#222;color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center}main{max-width:1100px;margin:auto;padding:18px}
+    .tabs{display:flex;gap:8px;margin-bottom:16px}.tabs button{background:#fff;border:1px solid var(--line)}.tabs button.active{background:var(--orange);color:#fff}
+    .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+    .row{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:10px 0}.row:last-child{border:0}
+    label{display:block;font-weight:bold;margin:8px 0 5px}.bad{display:inline-block;background:#fee2e2;color:#991b1b;padding:4px 8px;border-radius:20px}
+    .payment-proof{display:flex;align-items:center;gap:8px;margin-top:6px}.payment-proof img{width:70px;height:70px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+  </style>
+</head>
+<body>
+  <section id="login">
+    <div class="login-box"><h2>Admin Login</h2><input id="password" type="password" placeholder="Password"><button class="primary" id="loginBtn" style="width:100%;margin-top:10px">Login</button><p id="error" class="bad hidden">ভুল পাসওয়ার্ড</p></div>
+  </section>
+  <div id="app" class="hidden">
+    <header><strong>Haamimshop Admin</strong><div><a href="index.html" style="color:#fff;margin-right:12px">Customer Store</a><button id="logout">Logout</button></div></header>
+    <main>
+      <div class="tabs"><button class="active" data-tab="dashboard">Dashboard</button><button data-tab="products">Products</button><button data-tab="orders">Orders</button><button data-tab="settings">Settings</button></div>
+      <section id="dashboard"></section>
+      <section id="products" class="hidden">
+        <div class="card"><h2>পণ্য যোগ/এডিট</h2><input type="hidden" id="editId">
+          <div class="grid"><div><label>নাম</label><input id="pName"></div><div><label>ক্যাটাগরি</label><select id="pCategory"><option>T-Shirt</option><option>Gents Shirt</option><option>Hoodie</option><option>Jacket</option><option>Training</option></select></div><div><label>দাম</label><input id="pPrice" type="number"></div><div><label>স্টক</label><input id="pStock" type="number"></div></div>
+          <label>ছবির URL</label><input id="pImage" placeholder="https://..."><label>বিবরণ</label><textarea id="pDesc"></textarea><button class="primary" id="saveProduct" style="margin-top:10px">Save Product</button>
+        </div><div class="card"><h2>Inventory</h2><div id="productList"></div></div>
+      </section>
+      <section id="orders" class="hidden"><div class="card"><h2>অর্ডার</h2><div id="orderList"></div></div></section>
+      <section id="settings" class="hidden"><div class="card"><h2>Store Settings</h2>
+        <div class="grid"><div><label>Store Name</label><input id="sName"></div><div><label>WhatsApp Number</label><input id="sWhatsapp"></div><div><label>Inside Delivery</label><input id="sInside" type="number"></div><div><label>Outside Delivery</label><input id="sOutside" type="number"></div></div>
+        <button class="primary" id="saveSettings" style="margin-top:12px">Save Settings</button>
+      </div></section>
+    </main>
+  </div>
+  <script>
+    const ADMIN_PASSWORD='Haamim1357112233';
+    const get=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))||f}catch(e){return f}};
+    const set=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+    const defaults={storeName:'Haamimshop',whatsapp:'8801794422433',inside:60,outside:120,bkash:'01794422433',nagad:'01794422433'};
+    let settings=get('hf_settings',defaults),products=get('hf_products',[
+      {id:'p1',name:'Classic Cotton T-Shirt',price:950,stock:20,category:'T-Shirt',description:'Comfortable everyday cotton T-shirt',image:''},
+      {id:'p2',name:'Premium Gents Shirt',price:1450,stock:15,category:'Gents Shirt',description:'Smart casual gents shirt',image:''},
+      {id:'p3',name:'Midnight Fleece Hoodie',price:1650,stock:15,category:'Hoodie',description:'Soft winter fleece hoodie',image:''},
+      {id:'p4',name:'Winter Jacket',price:2200,stock:10,category:'Jacket',description:'Warm and stylish winter jacket',image:''},
+      {id:'p5',name:'Training Joggers',price:1250,stock:18,category:'Training',description:'Comfortable training and sports joggers',image:''}
+    ]),orders=get('hf_orders',[]);
+    products=products.map(p=>{
+      if(p.category==='Panjabi'||p.category==='Jeans')p.category='Gents Shirt';
+      if(p.category==='Winter Hoodie')p.category='Hoodie';
+      return p;
+    });
+    const money=n=>'৳'+Number(n||0).toLocaleString('en-IN');
+    document.getElementById('loginBtn').onclick=()=>{
+      if(document.getElementById('password').value===ADMIN_PASSWORD){sessionStorage.setItem('haamim_admin','1');showApp()}
+      else document.getElementById('error').classList.remove('hidden');
+    };
+    document.getElementById('password').onkeydown=e=>{if(e.key==='Enter')document.getElementById('loginBtn').click()};
+    document.getElementById('logout').onclick=()=>{sessionStorage.removeItem('haamim_admin');location.reload()};
+    function showApp(){document.getElementById('login').classList.add('hidden');document.getElementById('app').classList.remove('hidden');render()}
+    if(sessionStorage.getItem('haamim_admin')==='1')showApp();
+    document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active'));b.classList.add('active');['dashboard','products','orders','settings'].forEach(id=>document.getElementById(id).classList.toggle('hidden',id!==b.dataset.tab));render()});
+    function render(){
+      const revenue=orders.filter(o=>o.status!=='Cancelled').reduce((a,o)=>a+Number(o.total||0),0),pending=orders.filter(o=>o.status==='Pending').length;
+      document.getElementById('dashboard').innerHTML=`<div class="grid"><div class="card"><h3>Revenue</h3><strong>${money(revenue)}</strong></div><div class="card"><h3>Orders</h3><strong>${orders.length}</strong></div><div class="card"><h3>Pending</h3><strong>${pending}</strong></div><div class="card"><h3>Products</h3><strong>${products.length}</strong></div></div>`;
+      document.getElementById('productList').innerHTML=products.map(p=>`<div class="row"><div><strong>${p.name}</strong><br><small>${p.category} • ${money(p.price)} • Stock: ${p.stock}</small></div><div><button onclick="editProduct('${p.id}')">Edit</button> <button class="danger" onclick="deleteProduct('${p.id}')">Delete</button></div></div>`).join('')||'<p>No products</p>';
+      document.getElementById('orderList').innerHTML=orders.map(o=>{
+        const proof=o.paymentScreenshot?`<div class="payment-proof"><span>Payment proof</span><a href="${o.paymentScreenshot}" target="_blank" rel="noopener"><img src="${o.paymentScreenshot}" alt="Payment screenshot"></a></div>`:'';
+        const transaction=o.trxId?`<br><small>TrxID: ${o.trxId}</small>`:'';
+        return `<div class="row"><div><strong>#${o.id}</strong> • ${o.name}<br><small>${o.phone} • ${o.area} • ${o.payment||'N/A'} • ${money(o.total)}</small>${transaction}${proof}</div><div><select onchange="setStatus('${o.id}',this.value)">${['Pending','Confirmed','Shipped','Delivered','Cancelled'].map(s=>`<option ${o.status===s?'selected':''}>${s}</option>`).join('')}</select> <button class="danger" onclick="deleteOrder('${o.id}')">Remove</button></div></div>`;
+      }).join('')||'<p>No orders</p>';
+      document.getElementById('sName').value=settings.storeName||'';document.getElementById('sWhatsapp').value=settings.whatsapp||'';document.getElementById('sInside').value=settings.inside||0;document.getElementById('sOutside').value=settings.outside||0;
+    }
+    function editProduct(id){const p=products.find(x=>x.id===id);if(!p)return;document.getElementById('editId').value=p.id;document.getElementById('pName').value=p.name;document.getElementById('pCategory').value=p.category;document.getElementById('pPrice').value=p.price;document.getElementById('pStock').value=p.stock;document.getElementById('pImage').value=p.image||'';document.getElementById('pDesc').value=p.description||''}
+    function deleteProduct(id){if(confirm('এই পণ্যটি ডিলিট করবেন?')){products=products.filter(p=>p.id!==id);set('hf_products',products);render()}}
+    function setStatus(id,status){const o=orders.find(x=>x.id===id);if(o){o.status=status;set('hf_orders',orders);render()}}
+    function deleteOrder(id){if(confirm('অর্ডারটি ডিলিট করবেন?')){orders=orders.filter(o=>o.id!==id);set('hf_orders',orders);render()}}
+    document.getElementById('saveProduct').onclick=()=>{
+      const id=document.getElementById('editId').value,p={id:id||'p'+Date.now(),name:document.getElementById('pName').value.trim(),category:document.getElementById('pCategory').value.trim(),price:Number(document.getElementById('pPrice').value),stock:Number(document.getElementById('pStock').value),image:document.getElementById('pImage').value.trim(),description:document.getElementById('pDesc').value.trim()};
+      if(!p.name)return alert('পণ্যের নাম প্রয়োজন');if(id){const n=products.findIndex(x=>x.id===id);products[n]=p}else products.unshift(p);set('hf_products',products);document.querySelectorAll('#products input:not([type=hidden]),#products textarea').forEach(x=>x.value='');document.getElementById('editId').value='';render();
+    };
+    document.getElementById('saveSettings').onclick=()=>{settings.storeName=document.getElementById('sName').value.trim()||defaults.storeName;settings.whatsapp=document.getElementById('sWhatsapp').value.replace(/\D/g,'')||defaults.whatsapp;settings.inside=Number(document.getElementById('sInside').value||0);settings.outside=Number(document.getElementById('sOutside').value||0);set('hf_settings',settings);alert('Settings saved')};
+  </script>
+</body>
+</html>

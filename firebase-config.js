@@ -12,6 +12,5 @@ firebase.initializeApp(firebaseConfig);
 window.haamimFirebase = {
   auth: firebase.auth(),
   db: firebase.firestore(),
-  storage: firebase.storage(),
   adminEmail: "arroton52@gmail.com"
 };

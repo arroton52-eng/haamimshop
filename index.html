@@ -118,7 +118,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js"></script>
   <script src="firebase-config.js"></script>
   <script>
     const defaults={
@@ -189,6 +188,32 @@
     document.getElementById('payment').onchange=updatePaymentInfo;
     let paymentScreenshot='';
     let paymentScreenshotFile=null;
+    function compressPaymentScreenshot(file){
+      return new Promise((resolve,reject)=>{
+        const image=new Image();
+        const sourceUrl=URL.createObjectURL(file);
+        image.onload=()=>{
+          URL.revokeObjectURL(sourceUrl);
+          const scale=Math.min(1,1000/Math.max(image.naturalWidth,image.naturalHeight));
+          const canvas=document.createElement('canvas');
+          canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));
+          canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+          canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+          const encode=quality=>canvas.toBlob(blob=>{
+            if(!blob){reject(new Error('Could not compress payment screenshot'));return}
+            if(blob.size>450*1024&&quality>0.45){encode(quality-0.1);return}
+            if(blob.size>450*1024){reject(new Error('Payment screenshot is too large after compression'));return}
+            const reader=new FileReader();
+            reader.onload=()=>resolve(String(reader.result||''));
+            reader.onerror=()=>reject(reader.error||new Error('Could not read payment screenshot'));
+            reader.readAsDataURL(blob);
+          },'image/jpeg',quality);
+          encode(0.8);
+        };
+        image.onerror=()=>{URL.revokeObjectURL(sourceUrl);reject(new Error('Could not open payment screenshot'))};
+        image.src=sourceUrl;
+      });
+    }
     document.getElementById('paymentScreenshot').onchange=e=>{
       const file=e.target.files&&e.target.files[0];
       if(!file)return;
@@ -214,21 +239,12 @@
       }
       const sub=cart.reduce((a,i)=>a+i.price*i.qty,0),area=document.getElementById('area').value,delivery=area==='Inside'?Number(settings.inside):Number(settings.outside);
       const orderId='HM-'+Date.now().toString();
-      const order={id:orderId,name:document.getElementById('name').value,phone:document.getElementById('phone').value,address:document.getElementById('address').value,area,payment,trxId:payment==='Cash on Delivery'?'':trxId,paymentScreenshotPath:'',items:cart.map(i=>({productId:i.id,name:i.name,price:Number(i.price),qty:Number(i.qty)})),subtotal:sub,delivery,total:sub+delivery,status:'Pending',date:new Date().toLocaleString()};
       try{
+        const screenshotData=payment==='Cash on Delivery'?'':await compressPaymentScreenshot(paymentScreenshotFile);
+        const order={id:orderId,name:document.getElementById('name').value,phone:document.getElementById('phone').value,address:document.getElementById('address').value,area,payment,trxId:payment==='Cash on Delivery'?'':trxId,paymentScreenshot:screenshotData,items:cart.map(i=>({productId:i.id,name:i.name,price:Number(i.price),qty:Number(i.qty)})),subtotal:sub,delivery,total:sub+delivery,status:'Pending',date:new Date().toLocaleString()};
         if(window.haamimFirebase){
-          if(payment!=='Cash on Delivery'){
-            if(!window.haamimFirebase.auth.currentUser){
-              await window.haamimFirebase.auth.signInAnonymously();
-            }
-            const safeFileName=paymentScreenshotFile.name.replace(/[^a-zA-Z0-9._-]/g,'_');
-            const proofRef=window.haamimFirebase.storage.ref(`payment-proofs/${orderId}/${Date.now()}-${safeFileName}`);
-            await proofRef.put(paymentScreenshotFile,{contentType:paymentScreenshotFile.type});
-            order.paymentScreenshotPath=proofRef.fullPath;
-          }
           await window.haamimFirebase.db.collection('orders').doc(orderId).set(order);
         }else{
-          order.paymentScreenshot=payment==='Cash on Delivery'?'':paymentScreenshot;
           orders.unshift(order);set('hf_orders',orders);
         }
       }catch(error){

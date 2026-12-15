@@ -20,7 +20,7 @@ service cloud.firestore {
       allow read, update, delete: if isAdmin();
       allow create: if request.resource.data.keys().hasAll([
           'id', 'name', 'phone', 'address', 'area', 'payment', 'trxId',
-          'paymentScreenshotPath', 'items', 'subtotal', 'delivery', 'total',
+          'paymentScreenshot', 'items', 'subtotal', 'delivery', 'total',
           'status', 'date'
         ])
         && request.resource.data.status == 'Pending'
@@ -38,8 +38,9 @@ service cloud.firestore {
           || (
             request.resource.data.trxId is string
             && request.resource.data.trxId.size() > 0
-            && request.resource.data.paymentScreenshotPath is string
-            && request.resource.data.paymentScreenshotPath.matches('payment-proofs/[^/]+/[^/]+')
+            && request.resource.data.paymentScreenshot is string
+            && request.resource.data.paymentScreenshot.size() <= 650000
+            && request.resource.data.paymentScreenshot.matches('data:image/jpeg;base64,.*')
           )
         );
     }

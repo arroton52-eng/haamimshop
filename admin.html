@@ -42,7 +42,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js"></script>
   <script src="firebase-config.js"></script>
   <script>
     const get=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))||f}catch(e){return f}};
@@ -110,16 +109,10 @@
       document.getElementById('dashboard').innerHTML=`<div class="grid"><div class="card"><h3>Revenue</h3><strong>${money(revenue)}</strong></div><div class="card"><h3>Orders</h3><strong>${orders.length}</strong></div><div class="card"><h3>Pending</h3><strong>${pending}</strong></div><div class="card"><h3>Products</h3><strong>${products.length}</strong></div></div>`;
       document.getElementById('productList').innerHTML=products.map(p=>`<div class="row"><div><strong>${p.name}</strong><br><small>${p.category} • ${money(p.price)} • Stock: ${p.stock}</small></div><div><button onclick="editProduct('${p.id}')">Edit</button> <button class="danger" onclick="deleteProduct('${p.id}')">Delete</button></div></div>`).join('')||'<p>No products</p>';
       document.getElementById('orderList').innerHTML=orders.map(o=>{
-        const proof=o.paymentScreenshotPath?`<div class="payment-proof"><span>Payment proof</span><a target="_blank" rel="noopener"><img data-proof-path="${encodeURIComponent(o.paymentScreenshotPath)}" alt="Payment screenshot"></a></div>`:o.paymentScreenshot?`<div class="payment-proof"><span>Payment proof</span><a href="${o.paymentScreenshot}" target="_blank" rel="noopener"><img src="${o.paymentScreenshot}" alt="Payment screenshot"></a></div>`:'';
+        const proof=o.paymentScreenshot?`<div class="payment-proof"><span>Payment proof</span><a href="${o.paymentScreenshot}" target="_blank" rel="noopener"><img src="${o.paymentScreenshot}" alt="Payment screenshot"></a></div>`:'';
         const transaction=o.trxId?`<br><small>TrxID: ${o.trxId}</small>`:'';
         return `<div class="row"><div><strong>#${o.id}</strong> • ${o.name}<br><small>${o.phone} • ${o.area} • ${o.payment||'N/A'} • ${money(o.total)}</small>${transaction}${proof}</div><div><select onchange="setStatus('${o.id}',this.value)">${['Pending','Confirmed','Shipped','Delivered','Cancelled'].map(s=>`<option ${o.status===s?'selected':''}>${s}</option>`).join('')}</select> <button class="danger" onclick="deleteOrder('${o.id}')">Remove</button></div></div>`;
       }).join('')||'<p>No orders</p>';
-      if(cloud)document.querySelectorAll('[data-proof-path]').forEach(async image=>{
-        try{
-          const url=await cloud.storage.ref(decodeURIComponent(image.dataset.proofPath)).getDownloadURL();
-          image.src=url;image.parentElement.href=url;
-        }catch(error){console.error('Could not load payment proof:',error)}
-      });
       document.getElementById('sName').value=settings.storeName||'';document.getElementById('sWhatsapp').value=settings.whatsapp||'';document.getElementById('sInside').value=settings.inside||0;document.getElementById('sOutside').value=settings.outside||0;
     }
     function editProduct(id){const p=products.find(x=>x.id===id);if(!p)return;document.getElementById('editId').value=p.id;document.getElementById('pName').value=p.name;document.getElementById('pCategory').value=p.category;document.getElementById('pPrice').value=p.price;document.getElementById('pStock').value=p.stock;document.getElementById('pImage').value=p.image||'';document.getElementById('pDesc').value=p.description||''}

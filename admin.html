@@ -19,7 +19,7 @@
 </head>
 <body>
   <section id="login">
-    <div class="login-box"><h2>Admin Login</h2><input id="password" type="password" placeholder="Password"><button class="primary" id="loginBtn" style="width:100%;margin-top:10px">Login</button><p id="error" class="bad hidden">ভুল পাসওয়ার্ড</p></div>
+    <div class="login-box"><h2>Admin Login</h2><input id="email" type="email" value="arroton52@gmail.com" readonly><input id="password" type="password" placeholder="Firebase password" style="margin-top:8px"><button class="primary" id="loginBtn" style="width:100%;margin-top:10px">Login</button><p id="error" class="bad hidden"></p></div>
   </section>
   <div id="app" class="hidden">
     <header><strong>Haamimshop Admin</strong><div><a href="index.html" style="color:#fff;margin-right:12px">Customer Store</a><button id="logout">Logout</button></div></header>
@@ -39,8 +39,12 @@
       </div></section>
     </main>
   </div>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js"></script>
+  <script src="firebase-config.js"></script>
   <script>
-    const ADMIN_PASSWORD='Haamim1357112233';
     const get=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))||f}catch(e){return f}};
     const set=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
     const defaults={storeName:'Haamimshop',whatsapp:'8801794422433',inside:60,outside:120,bkash:'01794422433',nagad:'01794422433'};
@@ -57,35 +61,76 @@
       return p;
     });
     const money=n=>'৳'+Number(n||0).toLocaleString('en-IN');
-    document.getElementById('loginBtn').onclick=()=>{
-      if(document.getElementById('password').value===ADMIN_PASSWORD){sessionStorage.setItem('haamim_admin','1');showApp()}
-      else document.getElementById('error').classList.remove('hidden');
+    const cloud=window.haamimFirebase;
+    document.getElementById('loginBtn').onclick=async()=>{
+      const error=document.getElementById('error');
+      if(!cloud){error.textContent='Firebase configuration did not load.';error.classList.remove('hidden');return}
+      try{
+        await cloud.auth.signInWithEmailAndPassword(cloud.adminEmail,document.getElementById('password').value);
+        error.classList.add('hidden');
+      }catch(err){
+        error.textContent='Login failed. Check Firebase Email/Password sign-in and admin account.';
+        error.classList.remove('hidden');
+      }
     };
     document.getElementById('password').onkeydown=e=>{if(e.key==='Enter')document.getElementById('loginBtn').click()};
-    document.getElementById('logout').onclick=()=>{sessionStorage.removeItem('haamim_admin');location.reload()};
-    function showApp(){document.getElementById('login').classList.add('hidden');document.getElementById('app').classList.remove('hidden');render()}
-    if(sessionStorage.getItem('haamim_admin')==='1')showApp();
+    document.getElementById('logout').onclick=()=>cloud.auth.signOut();
+    function showApp(){document.getElementById('login').classList.add('hidden');document.getElementById('app').classList.remove('hidden');render();startCloudListeners()}
+    if(cloud)cloud.auth.onAuthStateChanged(user=>{
+      if(user&&user.email===cloud.adminEmail)showApp();
+      else {document.getElementById('login').classList.remove('hidden');document.getElementById('app').classList.add('hidden')}
+    });
     document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active'));b.classList.add('active');['dashboard','products','orders','settings'].forEach(id=>document.getElementById(id).classList.toggle('hidden',id!==b.dataset.tab));render()});
+    let cloudListenersStarted=false;
+    function startCloudListeners(){
+      if(!cloud||cloudListenersStarted)return;
+      cloudListenersStarted=true;
+      cloud.db.collection('products').onSnapshot(snapshot=>{
+        if(snapshot.empty){
+          const batch=cloud.db.batch();
+          products.forEach(p=>batch.set(cloud.db.collection('products').doc(String(p.id)),p));
+          batch.commit().catch(err=>console.error('Could not initialize products:',err));
+          return;
+        }
+        products=snapshot.docs.map(doc=>({id:doc.id,...doc.data()}));
+        render();
+      },err=>console.error('Could not load products:',err));
+      cloud.db.collection('orders').onSnapshot(snapshot=>{
+        orders=snapshot.docs.map(doc=>({id:doc.id,...doc.data()}));
+        render();
+      },err=>console.error('Could not load orders:',err));
+      cloud.db.collection('settings').doc('store').onSnapshot(snapshot=>{
+        if(snapshot.exists)settings={...settings,...snapshot.data()};
+        else cloud.db.collection('settings').doc('store').set(settings).catch(err=>console.error('Could not initialize settings:',err));
+        render();
+      },err=>console.error('Could not load settings:',err));
+    }
     function render(){
       const revenue=orders.filter(o=>o.status!=='Cancelled').reduce((a,o)=>a+Number(o.total||0),0),pending=orders.filter(o=>o.status==='Pending').length;
       document.getElementById('dashboard').innerHTML=`<div class="grid"><div class="card"><h3>Revenue</h3><strong>${money(revenue)}</strong></div><div class="card"><h3>Orders</h3><strong>${orders.length}</strong></div><div class="card"><h3>Pending</h3><strong>${pending}</strong></div><div class="card"><h3>Products</h3><strong>${products.length}</strong></div></div>`;
       document.getElementById('productList').innerHTML=products.map(p=>`<div class="row"><div><strong>${p.name}</strong><br><small>${p.category} • ${money(p.price)} • Stock: ${p.stock}</small></div><div><button onclick="editProduct('${p.id}')">Edit</button> <button class="danger" onclick="deleteProduct('${p.id}')">Delete</button></div></div>`).join('')||'<p>No products</p>';
       document.getElementById('orderList').innerHTML=orders.map(o=>{
-        const proof=o.paymentScreenshot?`<div class="payment-proof"><span>Payment proof</span><a href="${o.paymentScreenshot}" target="_blank" rel="noopener"><img src="${o.paymentScreenshot}" alt="Payment screenshot"></a></div>`:'';
+        const proof=o.paymentScreenshotPath?`<div class="payment-proof"><span>Payment proof</span><a target="_blank" rel="noopener"><img data-proof-path="${encodeURIComponent(o.paymentScreenshotPath)}" alt="Payment screenshot"></a></div>`:o.paymentScreenshot?`<div class="payment-proof"><span>Payment proof</span><a href="${o.paymentScreenshot}" target="_blank" rel="noopener"><img src="${o.paymentScreenshot}" alt="Payment screenshot"></a></div>`:'';
         const transaction=o.trxId?`<br><small>TrxID: ${o.trxId}</small>`:'';
         return `<div class="row"><div><strong>#${o.id}</strong> • ${o.name}<br><small>${o.phone} • ${o.area} • ${o.payment||'N/A'} • ${money(o.total)}</small>${transaction}${proof}</div><div><select onchange="setStatus('${o.id}',this.value)">${['Pending','Confirmed','Shipped','Delivered','Cancelled'].map(s=>`<option ${o.status===s?'selected':''}>${s}</option>`).join('')}</select> <button class="danger" onclick="deleteOrder('${o.id}')">Remove</button></div></div>`;
       }).join('')||'<p>No orders</p>';
+      if(cloud)document.querySelectorAll('[data-proof-path]').forEach(async image=>{
+        try{
+          const url=await cloud.storage.ref(decodeURIComponent(image.dataset.proofPath)).getDownloadURL();
+          image.src=url;image.parentElement.href=url;
+        }catch(error){console.error('Could not load payment proof:',error)}
+      });
       document.getElementById('sName').value=settings.storeName||'';document.getElementById('sWhatsapp').value=settings.whatsapp||'';document.getElementById('sInside').value=settings.inside||0;document.getElementById('sOutside').value=settings.outside||0;
     }
     function editProduct(id){const p=products.find(x=>x.id===id);if(!p)return;document.getElementById('editId').value=p.id;document.getElementById('pName').value=p.name;document.getElementById('pCategory').value=p.category;document.getElementById('pPrice').value=p.price;document.getElementById('pStock').value=p.stock;document.getElementById('pImage').value=p.image||'';document.getElementById('pDesc').value=p.description||''}
-    function deleteProduct(id){if(confirm('এই পণ্যটি ডিলিট করবেন?')){products=products.filter(p=>p.id!==id);set('hf_products',products);render()}}
-    function setStatus(id,status){const o=orders.find(x=>x.id===id);if(o){o.status=status;set('hf_orders',orders);render()}}
-    function deleteOrder(id){if(confirm('অর্ডারটি ডিলিট করবেন?')){orders=orders.filter(o=>o.id!==id);set('hf_orders',orders);render()}}
-    document.getElementById('saveProduct').onclick=()=>{
+    async function deleteProduct(id){if(confirm('এই পণ্যটি ডিলিট করবেন?')){try{if(cloud)await cloud.db.collection('products').doc(String(id)).delete();products=products.filter(p=>p.id!==id);set('hf_products',products);render()}catch(error){alert('Product delete failed. Check Firebase rules.');console.error(error)}}}
+    async function setStatus(id,status){const o=orders.find(x=>x.id===id);if(o){try{if(cloud)await cloud.db.collection('orders').doc(String(id)).update({status});o.status=status;set('hf_orders',orders);render()}catch(error){alert('Order update failed. Check Firebase rules.');console.error(error)}}}
+    async function deleteOrder(id){if(confirm('অর্ডারটি ডিলিট করবেন?')){try{if(cloud)await cloud.db.collection('orders').doc(String(id)).delete();orders=orders.filter(o=>o.id!==id);set('hf_orders',orders);render()}catch(error){alert('Order delete failed. Check Firebase rules.');console.error(error)}}}
+    document.getElementById('saveProduct').onclick=async()=>{
       const id=document.getElementById('editId').value,p={id:id||'p'+Date.now(),name:document.getElementById('pName').value.trim(),category:document.getElementById('pCategory').value.trim(),price:Number(document.getElementById('pPrice').value),stock:Number(document.getElementById('pStock').value),image:document.getElementById('pImage').value.trim(),description:document.getElementById('pDesc').value.trim()};
-      if(!p.name)return alert('পণ্যের নাম প্রয়োজন');if(id){const n=products.findIndex(x=>x.id===id);products[n]=p}else products.unshift(p);set('hf_products',products);document.querySelectorAll('#products input:not([type=hidden]),#products textarea').forEach(x=>x.value='');document.getElementById('editId').value='';render();
+      if(!p.name)return alert('পণ্যের নাম প্রয়োজন');try{if(cloud)await cloud.db.collection('products').doc(String(p.id)).set(p);if(id){const n=products.findIndex(x=>x.id===id);products[n]=p}else products.unshift(p);set('hf_products',products);document.querySelectorAll('#products input:not([type=hidden]),#products textarea').forEach(x=>x.value='');document.getElementById('editId').value='';render()}catch(error){alert('Product save failed. Check Firebase rules.');console.error(error)}
     };
-    document.getElementById('saveSettings').onclick=()=>{settings.storeName=document.getElementById('sName').value.trim()||defaults.storeName;settings.whatsapp=document.getElementById('sWhatsapp').value.replace(/\D/g,'')||defaults.whatsapp;settings.inside=Number(document.getElementById('sInside').value||0);settings.outside=Number(document.getElementById('sOutside').value||0);set('hf_settings',settings);alert('Settings saved')};
+    document.getElementById('saveSettings').onclick=async()=>{settings.storeName=document.getElementById('sName').value.trim()||defaults.storeName;settings.whatsapp=document.getElementById('sWhatsapp').value.replace(/\D/g,'')||defaults.whatsapp;settings.inside=60;settings.outside=120;try{if(cloud)await cloud.db.collection('settings').doc('store').set(settings);set('hf_settings',settings);alert('Settings saved')}catch(error){alert('Settings save failed. Check Firebase rules.');console.error(error)}};
   </script>
 </body>
 </html>

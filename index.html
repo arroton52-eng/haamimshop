@@ -115,6 +115,11 @@
       </form>
     </div>
   </div>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js"></script>
+  <script src="firebase-config.js"></script>
   <script>
     const defaults={
       settings:{storeName:'Haamimshop',whatsapp:'8801794422433',inside:60,outside:120,bkash:'01794422433',nagad:'01794422433'},
@@ -183,40 +188,76 @@
     }
     document.getElementById('payment').onchange=updatePaymentInfo;
     let paymentScreenshot='';
+    let paymentScreenshotFile=null;
     document.getElementById('paymentScreenshot').onchange=e=>{
       const file=e.target.files&&e.target.files[0];
       if(!file)return;
-      if(file.size>5*1024*1024){
+      if(file.size>5*1024*1024||!file.type.startsWith('image/')){
         e.target.value='';
         paymentScreenshot='';
+        paymentScreenshotFile=null;
         alert('স্ক্রিনশটের সাইজ ৫ MB-এর নিচে দিন');
         return;
       }
-      const reader=new FileReader();
-      reader.onload=()=>{
-        paymentScreenshot=String(reader.result||'');
-        const preview=document.getElementById('screenshotPreview');
-        preview.src=paymentScreenshot;preview.classList.remove('hidden');
-      };
-      reader.readAsDataURL(file);
+      paymentScreenshotFile=file;
+      paymentScreenshot=URL.createObjectURL(file);
+      const preview=document.getElementById('screenshotPreview');
+      preview.src=paymentScreenshot;preview.classList.remove('hidden');
     };
-    document.getElementById('checkout').onsubmit=e=>{
+    document.getElementById('checkout').onsubmit=async e=>{
       e.preventDefault();if(!cart.length)return;
       const payment=document.getElementById('payment').value;
       const trxId=document.getElementById('trxId').value.trim();
-      if(payment!=='Cash on Delivery'&&(!trxId||!paymentScreenshot)){
+      if(payment!=='Cash on Delivery'&&(!trxId||!paymentScreenshotFile)){
         alert('Transaction ID এবং payment screenshot দুটোই দিন');
         return;
       }
       const sub=cart.reduce((a,i)=>a+i.price*i.qty,0),area=document.getElementById('area').value,delivery=area==='Inside'?Number(settings.inside):Number(settings.outside);
-      const order={id:'HM-'+Date.now().toString().slice(-6),name:document.getElementById('name').value,phone:document.getElementById('phone').value,address:document.getElementById('address').value,area,payment,trxId:payment==='Cash on Delivery'?'':trxId,paymentScreenshot:payment==='Cash on Delivery'?'':paymentScreenshot,items:[...cart],subtotal:sub,delivery,total:sub+delivery,status:'Pending',date:new Date().toLocaleString()};
-      orders.unshift(order);set('hf_orders',orders);
+      const orderId='HM-'+Date.now().toString();
+      const order={id:orderId,name:document.getElementById('name').value,phone:document.getElementById('phone').value,address:document.getElementById('address').value,area,payment,trxId:payment==='Cash on Delivery'?'':trxId,paymentScreenshotPath:'',items:cart.map(i=>({productId:i.id,name:i.name,price:Number(i.price),qty:Number(i.qty)})),subtotal:sub,delivery,total:sub+delivery,status:'Pending',date:new Date().toLocaleString()};
+      try{
+        if(window.haamimFirebase){
+          if(payment!=='Cash on Delivery'){
+            if(!window.haamimFirebase.auth.currentUser){
+              await window.haamimFirebase.auth.signInAnonymously();
+            }
+            const safeFileName=paymentScreenshotFile.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+            const proofRef=window.haamimFirebase.storage.ref(`payment-proofs/${orderId}/${Date.now()}-${safeFileName}`);
+            await proofRef.put(paymentScreenshotFile,{contentType:paymentScreenshotFile.type});
+            order.paymentScreenshotPath=proofRef.fullPath;
+          }
+          await window.haamimFirebase.db.collection('orders').doc(orderId).set(order);
+        }else{
+          order.paymentScreenshot=payment==='Cash on Delivery'?'':paymentScreenshot;
+          orders.unshift(order);set('hf_orders',orders);
+        }
+      }catch(error){
+        console.error('Order could not be saved:',error);
+        alert('অর্ডার সেভ হয়নি। ইন্টারনেট বা Firebase সেটিংস পরীক্ষা করে আবার চেষ্টা করুন।');
+        return;
+      }
       const text=`নতুন অর্ডার #${order.id}\nনাম: ${order.name}\nফোন: ${order.phone}\nঠিকানা: ${order.address}\nপেমেন্ট: ${order.payment}\n${cart.map(i=>i.name+' x'+i.qty+' = '+money(i.price*i.qty)).join('\n')}\nTotal: ${money(order.total)}`;
       cart=[];set('hf_cart',cart);e.target.reset();render();
       paymentScreenshot='';
+      paymentScreenshotFile=null;
       document.getElementById('screenshotPreview').classList.add('hidden');
       window.open('https://wa.me/'+settings.whatsapp+'?text='+encodeURIComponent(text),'_blank');
     };
+    if(window.haamimFirebase){
+      window.haamimFirebase.db.collection('products').onSnapshot(snapshot=>{
+        if(!snapshot.empty){
+          products=snapshot.docs.map(doc=>({id:doc.id,...doc.data()}));
+          renderCategories();render();
+        }
+      },error=>console.error('Could not load products from Firebase:',error));
+      window.haamimFirebase.db.collection('settings').doc('store').onSnapshot(doc=>{
+        if(doc.exists){
+          settings={...settings,...doc.data(),inside:60,outside:120};
+          document.getElementById('storeName').textContent=settings.storeName||'Haamimshop';
+          updatePaymentInfo();renderCart();
+        }
+      },error=>console.error('Could not load settings from Firebase:',error));
+    }
     renderCategories();
     updatePaymentInfo();
     render();

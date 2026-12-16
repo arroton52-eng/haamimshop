@@ -4,33 +4,45 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Haamimshop</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Raleway:wght@800&display=swap">
 <style>
-:root{--o:#ff6a00;--d:#222;--m:#666;--l:#e8e8e8}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;color:#222}
+input,select,textarea,button{font:inherit;color:#222}
+.field{width:100%;padding:11px;border:1px solid #ddd;border-radius:8px;background:#fff}
+button,.btn{border:0;border-radius:8px;padding:10px 14px;cursor:pointer;background:#eee}
+[hidden]{display:none!important}
+:root{--o:#111;--d:#222;--m:#666;--l:#e8e8e8}
 *{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#f7f7f7;color:var(--d)}
-header{position:relative;overflow:hidden;background:#fff;border-bottom:3px solid var(--o);text-align:center;padding:22px 16px 74px}
-h1{margin:0;color:var(--o);font:italic 900 clamp(38px,11vw,52px) Georgia,serif}
-header p{margin:6px 0 0;color:#9a5400;font:700 14px Georgia,serif}
-.cat{position:absolute;bottom:0;right:-160px;width:150px;animation:run 9s linear infinite}
-@keyframes run{to{right:100%}}
-@media(prefers-reduced-motion:reduce){.cat{animation:none;right:10px}}
-.wrap{max-width:1100px;margin:auto;padding:14px 14px 90px}
-input,select,textarea,button{font:inherit}
-.field{width:100%;padding:11px;border:1px solid var(--l);border-radius:8px;background:#fff}
-button,.btn{border:0;border-radius:8px;padding:10px 14px;cursor:pointer;background:#eee;color:var(--d)}
+header{position:sticky;top:0;z-index:6;background:#fff;display:flex;align-items:center;gap:6px;padding:10px 12px}
+header h1{margin:0;font:800 22px Raleway,Arial,sans-serif;text-transform:uppercase;flex:1}
+.ic{background:none;padding:6px;line-height:0;position:relative}
+.ic svg{width:27px;height:27px;fill:none;stroke:#111;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#count{position:absolute;top:-2px;right:-3px;background:#111;color:#fff;border-radius:99px;font:12px/18px Arial;min-width:18px}
+body{background:#f9f8f4}
+.wrap{max-width:1100px;margin:auto;padding:10px 10px 90px}
 .primary{background:var(--o);color:#fff;width:100%;display:block;text-align:center;text-decoration:none;margin-top:12px;font-weight:bold}
 button:disabled{opacity:.55}
-#cats{display:flex;gap:8px;overflow-x:auto;margin:12px 0;white-space:nowrap}
-#cats button{flex:none;border-radius:99px;background:#fff}
-#cats button.on,.sizes button.on{background:var(--o);color:#fff}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-@media(min-width:700px){.grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}}
-.card{background:#fff;border:1px solid var(--l);border-radius:12px;overflow:hidden;padding:0;text-align:left;display:block;min-width:0}
-.photo{aspect-ratio:1;position:relative;display:grid;place-items:center;background:#fff1e6}
+#search{margin-bottom:10px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 10px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.card{background:none;padding:0;text-align:left;display:block;min-width:0}
+.photo{aspect-ratio:3/4;position:relative;display:grid;place-items:center;background:#eee;border-radius:14px;overflow:hidden}
 .photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.card b,.card span{display:block;padding:0 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.card b{margin:8px 0 4px;font-size:14px}
-.price{color:var(--o);font-weight:bold;font-size:18px}.card .price{padding-bottom:9px}
-#cartBtn{position:fixed;left:16px;bottom:16px;z-index:5;width:auto}
+.photo i{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.75);font:22px/32px Arial;text-align:center}
+.card b{display:block;margin:10px 0 6px;font-weight:400;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.price{color:#111;font-weight:bold;font-size:17px}
+.price s{color:#8a8378;font-weight:400;font-size:14px;margin-left:8px}
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:#f9f8f4;border-top:1px solid #ddd;display:flex;justify-content:space-between;align-items:center;padding:10px 12px}
+#bar button{background:none}
+#sort{border:0;background:none;font-weight:bold}
+#menu{justify-content:flex-start;padding:0}
+.side{background:#fff;width:90%;max-width:420px;height:100%;overflow:auto;padding-bottom:30px}
+.hi{background:#fcec9f;padding:24px 20px;font:italic 30px Georgia,serif}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:20px 20px 0}
+.tiles button{aspect-ratio:3/4;border-radius:10px;background:#777 center/cover;color:#fff;font-weight:800;display:flex;align-items:flex-end;padding:8px;text-align:left;text-shadow:0 1px 5px #000}
+#cats button{display:block;width:calc(100% - 40px);margin:0 20px;padding:22px 0;text-align:left;background:none;border-bottom:1px solid #eee;border-radius:0;font:800 19px Raleway,Arial,sans-serif;text-transform:uppercase}
+#cats button.on{color:#d6452f}
+.sizes button.on{background:#111;color:#fff}
 .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:10;padding:12px;align-items:center;justify-content:center}
 .modal.open{display:flex}
 .box{background:#fff;border-radius:14px;padding:16px;width:100%;max-width:440px;max-height:92vh;overflow:auto}
@@ -46,23 +58,14 @@ label{display:block;font-weight:bold;margin:10px 0 5px}
 </head>
 <body>
 <header>
+  <button id="menuBtn" class="ic" aria-label="মেনু"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
   <h1 id="storeName">Haamimshop</h1>
-  <p>Unique discover • নীলফামারী</p>
-  <svg class="cat" viewBox="0 0 180 80" aria-hidden="true">
-    <path d="M130 42q35-28 34 5-4 12-15 3" fill="none" stroke="#222" stroke-width="7" stroke-linecap="round"/>
-    <g fill="#f2b56b" stroke="#222" stroke-width="3">
-      <path d="M58 60v17h12V60M108 60v17h12V60"/><ellipse cx="91" cy="48" rx="43" ry="21"/>
-      <path d="M42 36l3-20 14 14 14-13 4 21"/><circle cx="59" cy="45" r="18"/>
-    </g>
-    <path d="M53 41v3M66 41v3M55 52q4 5 9 0" stroke="#222" stroke-width="2" fill="none"/>
-    <path d="M10 48h38v26H10z" fill="#ff6a00" stroke="#222" stroke-width="2"/>
-    <text x="29" y="64" text-anchor="middle" fill="#fff" font-size="8" font-weight="bold">HAAMIM</text>
-  </svg>
+  <button id="findBtn" class="ic" aria-label="খুঁজুন"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg></button>
+  <button id="cartBtn" class="ic" aria-label="ব্যাগ"><svg viewBox="0 0 24 24"><path d="M4 8h16v13H4zM8 8V6a4 4 0 018 0v2"/></svg><span id="count">0</span></button>
 </header>
 
 <main class="wrap">
-  <input id="search" class="field" placeholder="পণ্য খুঁজুন...">
-  <div id="cats"></div>
+  <input id="search" class="field" placeholder="পণ্য খুঁজুন..." hidden>
   <div id="grid" class="grid"></div>
   <div class="note">
     🚚 ডেলিভারি: নীলফামারীতে সর্বোচ্চ ১ দিন, বাইরে ২ দিন<br>
@@ -70,7 +73,14 @@ label{display:block;font-weight:bold;margin:10px 0 5px}
     💬 যোগাযোগ: <a id="contact">WhatsApp করুন</a>
   </div>
 </main>
-<button id="cartBtn" class="primary">Bag (<span id="count">0</span>)</button>
+<div id="bar"><button id="filterBtn">☰ ক্যাটাগরি</button>
+  <select id="sort" aria-label="সাজান"><option value="">ডিফল্ট</option><option value="1">কম দাম আগে</option><option value="-1">বেশি দাম আগে</option></select></div>
+<div id="menu" class="modal"><div class="side">
+  <button class="x" data-close>✕</button>
+  <div class="hi">আসসালামু আলাইকুম</div>
+  <div class="tiles"><button data-c="All">সব পণ্য</button><button data-c="Winter">শীতের পোশাক</button><button data-c="T-Shirt">টি-শার্ট</button></div>
+  <div id="cats"></div>
+</div></div>
 
 <div id="detail" class="modal"><div class="box">
   <button class="x" data-close>✕</button>
@@ -142,8 +152,14 @@ function render(){
   const cats=[...new Set(['All','T-Shirt','Gents Shirt','Hoodie','Jacket','Training',...products.map(p=>p.category).filter(Boolean)])];
   $('cats').innerHTML=cats.map(c=>`<button data-c="${esc(c)}" class="${c===category?'on':''}">${c==='All'?'All Categories':esc(c)}</button>`).join('');
   const q=$('search').value.toLowerCase();
-  $('grid').innerHTML=products.filter(p=>(category==='All'||p.category===category)&&`${p.name} ${p.category} ${p.description||''}`.toLowerCase().includes(q))
-    .map(p=>`<button class="card" data-id="${esc(p.id)}"><div class="photo">${p.image?`<img src="${esc(p.image)}" alt="">`:esc(p.category)}</div><b>${esc(p.name)}</b><span class="price">${money(p.price)}</span></button>`).join('')||'<p>কোনো পণ্য পাওয়া যায়নি</p>';
+  const dir=Number($('sort').value);
+  const list=products.filter(p=>(category==='All'||p.category===category||(category==='Winter'&&['Hoodie','Jacket'].includes(p.category)))&&`${p.name} ${p.category} ${p.description||''}`.toLowerCase().includes(q));
+  if(dir)list.sort((x,y)=>(x.price-y.price)*dir);
+  $('grid').innerHTML=list.map(p=>`<button class="card" data-id="${esc(p.id)}"><div class="photo">${p.image?`<img src="${esc(p.image)}" alt="">`:esc(p.category)}<i>+</i></div><b>${esc(p.name)}</b><span class="price">${money(p.price)}${p.oldPrice>p.price?`<s>${money(p.oldPrice)}</s>`:''}</span></button>`).join('')||'<p>কোনো পণ্য পাওয়া যায়নি</p>';
+  document.querySelectorAll('.tiles button').forEach(t=>{
+    const c=t.dataset.c,p=products.find(p=>p.image&&(c==='All'||p.category===c||(c==='Winter'&&['Hoodie','Jacket'].includes(p.category))));
+    if(p)t.style.backgroundImage=`url("${p.image}")`;
+  });
   $('storeName').textContent=settings.storeName||'Haamimshop';
   $('contact').href=waLink();
   renderBag();
@@ -199,7 +215,10 @@ $('items').onclick=e=>{
   if(item.qty<1)cart.splice(n,1);
   renderBag();
 };
-$('cats').onclick=e=>{if(e.target.dataset.c){category=e.target.dataset.c;render()}};
+$('menu').onclick=e=>{const c=e.target.dataset.c;if(c){category=c;render();close($('menu'));scrollTo(0,0)}};
+$('menuBtn').onclick=$('filterBtn').onclick=()=>open('menu');
+$('findBtn').onclick=()=>{$('search').hidden=!$('search').hidden;scrollTo(0,0);$('search').focus()};
+$('sort').onchange=render;
 $('search').oninput=render;
 $('area').onchange=renderBag;
 $('payment').onchange=payment;

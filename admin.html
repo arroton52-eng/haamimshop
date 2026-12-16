@@ -10,7 +10,7 @@
     input,select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit}button{border:0;border-radius:8px;padding:10px 13px;cursor:pointer}
     .primary{background:var(--orange);color:#fff}.danger{background:#fee;color:#b00}.hidden{display:none!important}
     header{background:#222;color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center}main{max-width:1100px;margin:auto;padding:18px}
-    .tabs{display:flex;gap:8px;margin-bottom:16px}.tabs button{background:#fff;border:1px solid var(--line)}.tabs button.active{background:var(--orange);color:#fff}
+    .tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}.tabs button{background:#fff;border:1px solid var(--line)}.tabs button.active{background:var(--orange);color:#fff}
     .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
     .row{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:10px 0}.row:last-child{border:0}
     label{display:block;font-weight:bold;margin:8px 0 5px}.bad{display:inline-block;background:#fee2e2;color:#991b1b;padding:4px 8px;border-radius:20px}
@@ -28,7 +28,45 @@
       <section id="dashboard"></section>
       <section id="products" class="hidden">
         <div class="card"><h2>পণ্য যোগ/এডিট</h2><input type="hidden" id="editId">
-          <div class="grid"><div><label>নাম</label><input id="pName"></div><div><label>ক্যাটাগরি</label><select id="pCategory"><option>T-Shirt</option><option>Gents Shirt</option><option>Hoodie</option><option>Jacket</option><option>Training</option></select></div><div><label>দাম</label><input id="pPrice" type="number"></div><div><label>স্টক</label><input id="pStock" type="number"></div></div>
+          <div class="grid">
+            <div><label>নাম</label><input id="pName"></div>
+            <div>
+              <label>ক্যাটাগরি</label>
+              <select id="pCategory">
+                <optgroup label="Fashion & Lifestyle">
+                  <option value="Fashion & Lifestyle">Fashion & Lifestyle (All)</option>
+                  <option value="Men's Fashion">Men's Fashion</option>
+                  <option value="Women's Fashion">Women's Fashion</option>
+                  <option value="Kids' Fashion">Kids' Fashion</option>
+                  <option value="Watches & Accessories">Watches & Accessories</option>
+                </optgroup>
+                <optgroup label="Gadgets & Electronics">
+                  <option value="Gadgets & Electronics">Gadgets & Electronics (All)</option>
+                  <option value="Mobile Accessories">Mobile Accessories</option>
+                  <option value="Computer Accessories">Computer Accessories</option>
+                  <option value="Smart Gadgets">Smart Gadgets</option>
+                </optgroup>
+                <optgroup label="Gifts & Others">
+                  <option value="Gifts & Others">Gifts & Others (All)</option>
+                  <option value="Gift Items">Gift Items</option>
+                  <option value="Sports & Fitness">Sports & Fitness</option>
+                  <option value="Books & Stationery">Books & Stationery</option>
+                </optgroup>
+              </select>
+            </div>
+            <div><label>দাম (Price)</label><input id="pPrice" type="number"></div>
+            <div><label>পুরোনো দাম (Old Price - Offer)</label><input id="pOldPrice" type="number" placeholder="Optional"></div>
+            <div><label>স্টক</label><input id="pStock" type="number"></div>
+            <div>
+              <label>Highlight / Tag</label>
+              <select id="pTag">
+                <option value="">Normal</option>
+                <option value="New Arrivals">New Arrivals</option>
+                <option value="Best Sellers">Best Sellers</option>
+                <option value="Hot Deals">Hot Deals</option>
+              </select>
+            </div>
+          </div>
           <label>ছবির URL</label><input id="pImage" placeholder="https://..."><label>বিবরণ</label><textarea id="pDesc"></textarea><button class="primary" id="saveProduct" style="margin-top:10px">Save Product</button>
         </div><div class="card"><h2>Inventory</h2><div id="productList"></div></div>
       </section>
@@ -47,18 +85,7 @@
     const get=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))||f}catch(e){return f}};
     const set=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
     const defaults={storeName:'Haamimshop',whatsapp:'8801794422433',inside:60,outside:120,bkash:'01794422433',nagad:'01794422433'};
-    let settings=get('hf_settings',defaults),products=get('hf_products',[
-      {id:'p1',name:'Classic Cotton T-Shirt',price:950,stock:20,category:'T-Shirt',description:'Comfortable everyday cotton T-shirt',image:''},
-      {id:'p2',name:'Premium Gents Shirt',price:1450,stock:15,category:'Gents Shirt',description:'Smart casual gents shirt',image:''},
-      {id:'p3',name:'Midnight Fleece Hoodie',price:1650,stock:15,category:'Hoodie',description:'Soft winter fleece hoodie',image:''},
-      {id:'p4',name:'Winter Jacket',price:2200,stock:10,category:'Jacket',description:'Warm and stylish winter jacket',image:''},
-      {id:'p5',name:'Training Joggers',price:1250,stock:18,category:'Training',description:'Comfortable training and sports joggers',image:''}
-    ]),orders=get('hf_orders',[]);
-    products=products.map(p=>{
-      if(p.category==='Panjabi'||p.category==='Jeans')p.category='Gents Shirt';
-      if(p.category==='Winter Hoodie')p.category='Hoodie';
-      return p;
-    });
+    let settings=get('hf_settings',defaults),products=get('hf_products',[]),orders=get('hf_orders',[]);
     const money=n=>'৳'+Number(n||0).toLocaleString('en-IN');
     const cloud=window.haamimFirebase;
     document.getElementById('loginBtn').onclick=async()=>{
@@ -85,13 +112,8 @@
       if(!cloud||cloudListenersStarted)return;
       cloudListenersStarted=true;
       cloud.db.collection('products').onSnapshot(snapshot=>{
-        if(snapshot.empty){
-          const batch=cloud.db.batch();
-          products.forEach(p=>batch.set(cloud.db.collection('products').doc(String(p.id)),p));
-          batch.commit().catch(err=>console.error('Could not initialize products:',err));
-          return;
-        }
         products=snapshot.docs.map(doc=>({id:doc.id,...doc.data()}));
+        set('hf_products',products);
         render();
       },err=>console.error('Could not load products:',err));
       cloud.db.collection('orders').onSnapshot(snapshot=>{
@@ -107,7 +129,7 @@
     function render(){
       const revenue=orders.filter(o=>o.status!=='Cancelled').reduce((a,o)=>a+Number(o.total||0),0),pending=orders.filter(o=>o.status==='Pending').length;
       document.getElementById('dashboard').innerHTML=`<div class="grid"><div class="card"><h3>Revenue</h3><strong>${money(revenue)}</strong></div><div class="card"><h3>Orders</h3><strong>${orders.length}</strong></div><div class="card"><h3>Pending</h3><strong>${pending}</strong></div><div class="card"><h3>Products</h3><strong>${products.length}</strong></div></div>`;
-      document.getElementById('productList').innerHTML=products.map(p=>`<div class="row"><div><strong>${p.name}</strong><br><small>${p.category} • ${money(p.price)} • Stock: ${p.stock}</small></div><div><button onclick="editProduct('${p.id}')">Edit</button> <button class="danger" onclick="deleteProduct('${p.id}')">Delete</button></div></div>`).join('')||'<p>No products</p>';
+      document.getElementById('productList').innerHTML=products.map(p=>`<div class="row"><div><strong>${p.name}</strong><br><small>${p.category} • ${money(p.price)}${p.oldPrice?' (Old: '+money(p.oldPrice)+')':''} • Stock: ${p.stock}${p.tag?' • '+p.tag:''}</small></div><div><button onclick="editProduct('${p.id}')">Edit</button> <button class="danger" onclick="deleteProduct('${p.id}')">Delete</button></div></div>`).join('')||'<p>No products</p>';
       document.getElementById('orderList').innerHTML=orders.map(o=>{
         const proof=o.paymentScreenshot?`<div class="payment-proof"><span>Payment proof</span><a href="${o.paymentScreenshot}" target="_blank" rel="noopener"><img src="${o.paymentScreenshot}" alt="Payment screenshot"></a></div>`:'';
         const transaction=o.trxId?`<br><small>TrxID: ${o.trxId}</small>`:'';
@@ -115,15 +137,38 @@
       }).join('')||'<p>No orders</p>';
       document.getElementById('sName').value=settings.storeName||'';document.getElementById('sWhatsapp').value=settings.whatsapp||'';document.getElementById('sInside').value=settings.inside||0;document.getElementById('sOutside').value=settings.outside||0;
     }
-    function editProduct(id){const p=products.find(x=>x.id===id);if(!p)return;document.getElementById('editId').value=p.id;document.getElementById('pName').value=p.name;document.getElementById('pCategory').value=p.category;document.getElementById('pPrice').value=p.price;document.getElementById('pStock').value=p.stock;document.getElementById('pImage').value=p.image||'';document.getElementById('pDesc').value=p.description||''}
+    function editProduct(id){const p=products.find(x=>x.id===id);if(!p)return;document.getElementById('editId').value=p.id;document.getElementById('pName').value=p.name;document.getElementById('pCategory').value=p.category;document.getElementById('pPrice').value=p.price;document.getElementById('pOldPrice').value=p.oldPrice||'';document.getElementById('pStock').value=p.stock;document.getElementById('pTag').value=p.tag||'';document.getElementById('pImage').value=p.image||'';document.getElementById('pDesc').value=p.description||''}
     async function deleteProduct(id){if(confirm('এই পণ্যটি ডিলিট করবেন?')){try{if(cloud)await cloud.db.collection('products').doc(String(id)).delete();products=products.filter(p=>p.id!==id);set('hf_products',products);render()}catch(error){alert('Product delete failed. Check Firebase rules.');console.error(error)}}}
     async function setStatus(id,status){const o=orders.find(x=>x.id===id);if(o){try{if(cloud)await cloud.db.collection('orders').doc(String(id)).update({status});o.status=status;set('hf_orders',orders);render()}catch(error){alert('Order update failed. Check Firebase rules.');console.error(error)}}}
     async function deleteOrder(id){if(confirm('অর্ডারটি ডিলিট করবেন?')){try{if(cloud)await cloud.db.collection('orders').doc(String(id)).delete();orders=orders.filter(o=>o.id!==id);set('hf_orders',orders);render()}catch(error){alert('Order delete failed. Check Firebase rules.');console.error(error)}}}
     document.getElementById('saveProduct').onclick=async()=>{
-      const id=document.getElementById('editId').value,p={id:id||'p'+Date.now(),name:document.getElementById('pName').value.trim(),category:document.getElementById('pCategory').value.trim(),price:Number(document.getElementById('pPrice').value),stock:Number(document.getElementById('pStock').value),image:document.getElementById('pImage').value.trim(),description:document.getElementById('pDesc').value.trim()};
-      if(!p.name)return alert('পণ্যের নাম প্রয়োজন');try{if(cloud)await cloud.db.collection('products').doc(String(p.id)).set(p);if(id){const n=products.findIndex(x=>x.id===id);products[n]=p}else products.unshift(p);set('hf_products',products);document.querySelectorAll('#products input:not([type=hidden]),#products textarea').forEach(x=>x.value='');document.getElementById('editId').value='';render()}catch(error){alert('Product save failed. Check Firebase rules.');console.error(error)}
+      const id=document.getElementById('editId').value;
+      const tag=document.getElementById('pTag').value;
+      const p={
+        id:id||'p'+Date.now(),
+        name:document.getElementById('pName').value.trim(),
+        category:document.getElementById('pCategory').value.trim(),
+        price:Number(document.getElementById('pPrice').value),
+        oldPrice:Number(document.getElementById('pOldPrice').value)||0,
+        stock:Number(document.getElementById('pStock').value),
+        tag:tag,
+        newArrival:tag==='New Arrivals',
+        bestSeller:tag==='Best Sellers',
+        image:document.getElementById('pImage').value.trim(),
+        description:document.getElementById('pDesc').value.trim()
+      };
+      if(!p.name)return alert('পণ্যের নাম প্রয়োজন');
+      try{
+        if(cloud)await cloud.db.collection('products').doc(String(p.id)).set(p);
+        if(id){const n=products.findIndex(x=>x.id===id);products[n]=p}else products.unshift(p);
+        set('hf_products',products);
+        document.querySelectorAll('#products input:not([type=hidden]),#products textarea').forEach(x=>x.value='');
+        document.getElementById('pTag').value='';
+        document.getElementById('editId').value='';
+        render();
+      }catch(error){alert('Product save failed. Check Firebase rules.');console.error(error)}
     };
-    document.getElementById('saveSettings').onclick=async()=>{settings.storeName=document.getElementById('sName').value.trim()||defaults.storeName;settings.whatsapp=document.getElementById('sWhatsapp').value.replace(/\D/g,'')||defaults.whatsapp;settings.inside=60;settings.outside=120;try{if(cloud)await cloud.db.collection('settings').doc('store').set(settings);set('hf_settings',settings);alert('Settings saved')}catch(error){alert('Settings save failed. Check Firebase rules.');console.error(error)}};
+    document.getElementById('saveSettings').onclick=async()=>{settings.storeName=document.getElementById('sName').value.trim()||defaults.storeName;settings.whatsapp=document.getElementById('sWhatsapp').value.replace(/\D/g,'')||defaults.whatsapp;settings.inside=Number(document.getElementById('sInside').value)||60;settings.outside=Number(document.getElementById('sOutside').value)||120;try{if(cloud)await cloud.db.collection('settings').doc('store').set(settings);set('hf_settings',settings);alert('Settings saved')}catch(error){alert('Settings save failed. Check Firebase rules.');console.error(error)}};
   </script>
 </body>
 </html>

@@ -441,4 +441,106 @@ $('dAdd').onclick=()=>{
   if(!size)return alert('Please select a size/variant first');
   if(inCart(p.id)>=(p.stock??99))return alert('No more stock available');
   const item=cart.find(i=>i.id===p.id&&i.size===size);
-  if(item)item.qty++
+  if(item)item.qty++;
+  else cart.push({id:p.id,name:p.name,price:Number(p.price),size,qty:1});
+  close($('detail'));renderBag();open('bag');
+};
+
+$('items').onclick=e=>{
+  const {n,q}=e.target.dataset;
+  if(!q)return;
+  const item=cart[n],p=find(item.id);
+  if(q==='1'&&inCart(item.id)>=(p?.stock??99))return alert('No more stock available');
+  item.qty+=Number(q);
+  if(item.qty<1)cart.splice(n,1);
+  renderBag();
+};
+
+$('menu').onclick=e=>{
+  const btn = e.target.closest('[data-c]');
+  if(btn){
+    category = btn.dataset.c;
+    render();
+    close($('menu'));
+    scrollTo(0,0);
+  }
+};
+
+$('quickTabs').onclick=e=>{
+  const btn = e.target.closest('[data-c]');
+  if(btn){
+    category = btn.dataset.c;
+    render();
+  }
+};
+
+$('menuBtn').onclick=$('filterBtn').onclick=()=>open('menu');
+$('findBtn').onclick=()=>{$('search').hidden=!$('search').hidden;scrollTo(0,0);$('search').focus()};
+$('sort').onchange=render;
+$('search').oninput=render;
+$('area').onchange=renderBag;
+$('payment').onchange=payment;
+$('cartBtn').onclick=()=>open('bag');
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>close(b.closest('.modal')));
+
+function shrink(file){
+  return new Promise((ok,fail)=>{
+    const img=new Image(),url=URL.createObjectURL(file);
+    img.onload=()=>{
+      URL.revokeObjectURL(url);
+      const k=Math.min(1,900/Math.max(img.width,img.height)),c=document.createElement('canvas');
+      c.width=img.width*k;c.height=img.height*k;
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      ok(c.toDataURL('image/jpeg',.6));
+    };
+    img.onerror=fail;img.src=url;
+  });
+}
+
+$('checkout').onsubmit=async e=>{
+  e.preventDefault();
+  if(!cart.length)return alert('Your bag is empty');
+  const phone=$('phone').value.replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/\D/g,'').replace(/^88/,'');
+  if(!/^01[3-9]\d{8}$/.test(phone))return alert('Please enter a valid 11-digit mobile number');
+  const method=$('payment').value,cod=method==='Cash on Delivery';
+  const trx=cod?'':$('trx').value.trim(),file=$('shot').files[0];
+  if(!cod&&(!trx||!file))return alert('Please provide both TrxID and Payment Screenshot');
+  const btn=$('submit');
+  btn.disabled=true;btn.textContent='Please wait...';
+  const sub=subtotal(),delivery=fee();
+  const order={id:'HM-'+Date.now(),name:$('name').value.trim(),phone,address:$('address').value.trim(),area:$('area').value,payment:method,trxId:trx,paymentScreenshot:'',
+    items:cart.map(i=>({productId:i.id,name:`${i.name} (Size: ${i.size})`,size:i.size,price:i.price,qty:i.qty})),
+    subtotal:sub,delivery,total:sub+delivery,status:'Pending',date:new Date().toLocaleString()};
+  let saved=false;
+  try{
+    if(!cod)order.paymentScreenshot=await shrink(file);
+    await Promise.race([fb.db.collection('orders').doc(order.id).set(order),new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),15000))]);
+    saved=true;
+  }catch(err){console.error(err)}
+  const text=[`New Order #${order.id}`,'',`Name: ${order.name}`,`Phone: ${phone}`,`Address: ${order.address}`,'','Items:',
+    ...order.items.map((i,n)=>`${n+1}) ${i.name}\n   Qty: ${i.qty} | ${money(i.price*i.qty)}`),'',
+    `Subtotal: ${money(sub)}`,`Delivery Charge: ${money(delivery)}`,`Total: ${money(order.total)}`,'',`Payment: ${method}`,...(cod?[]:[`TrxID: ${trx}`])].join('\n');
+  $('wa').href=waLink(text);
+  $('sms').href='sms:+'+settings.whatsapp+'?body='+encodeURIComponent(text);
+  $('doneTitle').textContent=saved?'✓ Order Placed Successfully':'Order Pending Confirmation';
+  $('doneText').textContent=`Order ID: ${order.id}, Total: ${money(order.total)}. `+(saved?'Click below to send your order details via WhatsApp or SMS for fast processing.':'Click below to send your order via WhatsApp or SMS.'+(cod?'':' Please also attach your payment screenshot on WhatsApp.'));
+  cart=[];renderBag();e.target.reset();payment();
+  close($('bag'));open('done');
+  btn.disabled=false;btn.textContent='Confirm Order';
+};
+
+if(fb){
+  fb.db.collection('products').onSnapshot(s=>{
+    products=s.docs.map(d=>({...d.data(),id:d.id}));
+    save('hf_products',products);render();
+  },err=>console.error(err));
+  fb.db.collection('settings').doc('store').onSnapshot(d=>{
+    if(d.exists){settings={...settings,...d.data()};render();payment()}
+  },err=>console.error(err));
+}
+payment();
+render();
+</script>
+</body>
+</html>
+```[cite: 1]

@@ -141,6 +141,7 @@
         <input id="regPassword" type="password" class="field" placeholder="পাসওয়ার্ড দিন">
         <button type="button" id="createAccountBtn" class="primary" style="width:100%;margin-top:12px">অ্যাকাউন্ট খুলুন ও অর্ডার দেখুন</button>
       </div>
+      <div id="accountStatusBanner" class="ok-banner" style="display:none;margin-top:10px"></div>
       <div style="display:flex;gap:8px;margin-top:10px">
         <button type="button" id="openWaBtn" class="ghost" style="flex:1">WhatsApp-এ পাঠান</button>
         <button type="button" class="ghost" onclick="closeModal('confirmModal')">পরে করব</button>
@@ -328,6 +329,8 @@
         document.getElementById('confirmSummary').innerHTML=`অর্ডার আইডি: <strong>${order.id}</strong><br>মোট বিল: <strong>${money(order.total)}</strong><br>স্ট্যাটাস: <strong>${order.status}</strong>`;
         document.getElementById('regPhone').value=order.phone;
         document.getElementById('regPassword').value='';
+        document.getElementById('accountSuggestBox').style.display='block';
+        document.getElementById('accountStatusBanner').style.display='none';
         openModal('confirmModal');
       }catch(error){
         console.error('Order could not be saved:',error);
@@ -343,7 +346,21 @@
     document.getElementById('createAccountBtn').onclick=async()=>{
       const phone=cleanPhone(document.getElementById('regPhone').value);
       const pass=document.getElementById('regPassword').value;
-      if(!phone||pass.length<6){alert('কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন।');return}
+      const banner=document.getElementById('accountStatusBanner');
+      const btn=document.getElementById('createAccountBtn');
+      const showBanner=(msg,ok=true)=>{
+        banner.style.display='block';
+        banner.style.background=ok?'#ecfdf5':'#fef2f2';
+        banner.style.borderColor=ok?'#86efac':'#fca5a5';
+        banner.style.color=ok?'#166534':'#991b1b';
+        banner.innerHTML=msg;
+      };
+      if(!phone||pass.length<6){
+        showBanner('কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন।',false);
+        return;
+      }
+      btn.disabled=true;
+      btn.textContent='অ্যাকাউন্ট খোলা হচ্ছে...';
       try{
         if(window.haamimFirebase&&window.haamimFirebase.auth){
           const email=phoneToEmail(phone);
@@ -352,12 +369,21 @@
           await window.haamimFirebase.db.collection('customers').doc(phone).set({phone,name:lastOrder?.name||'',updatedAt:new Date().toISOString()},{merge:true});
         }
         set('hf_customer_session',{phone,pass});
-        closeModal('confirmModal');
-        await loadCustomerOrders(phone);
-        openModal('ordersModal');
+        document.getElementById('accountSuggestBox').style.display='none';
+        showBanner('<strong>Your account is open!</strong> আপনার অ্যাকাউন্টে নিয়ে যাওয়া হচ্ছে...',true);
+        setTimeout(async()=>{
+          closeModal('confirmModal');
+          document.getElementById('accountSuggestBox').style.display='block';
+          banner.style.display='none';
+          await loadCustomerOrders(phone);
+          openModal('ordersModal');
+        },1200);
       }catch(err){
         console.error(err);
-        alert('অ্যাকাউন্ট তৈরি হয়নি। Firebase Authentication-এ Email/Password চালু আছে কি না চেক করুন।');
+        showBanner('এখন অ্যাকাউন্ট খোলা যাচ্ছে না, তবে আপনার অর্ডার সেভ আছে। পরে "আমার অর্ডার" থেকে চেষ্টা করুন।',false);
+      }finally{
+        btn.disabled=false;
+        btn.textContent='অ্যাকাউন্ট খুলুন ও অর্ডার দেখুন';
       }
     };
     document.getElementById('myOrdersBtn').onclick=async()=>{

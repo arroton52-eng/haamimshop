@@ -37,7 +37,10 @@ button:disabled{opacity:.55}
 #sort{border:0;background:none;font-weight:bold}
 #menu{justify-content:flex-start;padding:0}
 .side{background:#fff;width:90%;max-width:420px;height:100%;overflow:auto;padding-bottom:30px}
-.hi{background:#fcec9f;padding:24px 20px;font:italic 30px Georgia,serif}
+.hi{background:#fcec9f;padding:18px 0;font:bold 16px/2 Arial,sans-serif;overflow:hidden;white-space:nowrap}
+.hi span{display:inline-block;padding-left:100%;animation:slide 12s linear infinite}
+@keyframes slide{to{transform:translateX(-100%)}}
+@media(prefers-reduced-motion:reduce){.hi{white-space:normal;padding:14px 20px}.hi span{padding:0;animation:none}}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:20px 20px 0}
 .tiles button{aspect-ratio:3/4;border-radius:10px;background:#777 center/cover;color:#fff;font-weight:800;display:flex;align-items:flex-end;padding:8px;text-align:left;text-shadow:0 1px 5px #000}
 #cats button{display:block;width:calc(100% - 40px);margin:0 20px;padding:22px 0;text-align:left;background:none;border-bottom:1px solid #eee;border-radius:0;font:800 19px Raleway,Arial,sans-serif;text-transform:uppercase}
@@ -67,19 +70,19 @@ label{display:block;font-weight:bold;margin:10px 0 5px}
 <main class="wrap">
   <input id="search" class="field" placeholder="পণ্য খুঁজুন..." hidden>
   <div id="grid" class="grid"></div>
-  <div class="note">
-    🚚 ডেলিভারি: নীলফামারীতে সর্বোচ্চ ১ দিন, বাইরে ২ দিন<br>
-    🔁 সাইজ না মিললে ৫ দিনের মধ্যে বদলে দেওয়া হবে। পণ্য রিজেক্ট হলে ৫ দিনের মধ্যে ফেরতযোগ্য।<br>
-    💬 যোগাযোগ: <a id="contact">WhatsApp করুন</a>
-  </div>
+  
 </main>
 <div id="bar"><button id="filterBtn">☰ ক্যাটাগরি</button>
   <select id="sort" aria-label="সাজান"><option value="">ডিফল্ট</option><option value="1">কম দাম আগে</option><option value="-1">বেশি দাম আগে</option></select></div>
 <div id="menu" class="modal"><div class="side">
   <button class="x" data-close>✕</button>
-  <div class="hi">আসসালামু আলাইকুম</div>
+  <div class="hi">
+    <div><span>🚚 ডেলিভারি: নীলফামারীতে সর্বোচ্চ ১ দিন, বাইরে ২ দিন</span></div>
+    <div><span>🔁 সাইজ না মিললে ৫ দিনের মধ্যে বদল, পণ্য রিজেক্ট হলে ৫ দিনের মধ্যে ফেরত</span></div>
+  </div>
   <div class="tiles"><button data-c="All">সব পণ্য</button><button data-c="Winter">শীতের পোশাক</button><button data-c="T-Shirt">টি-শার্ট</button></div>
   <div id="cats"></div>
+  <a id="contact" style="display:block;padding:20px;font-weight:bold">💬 WhatsApp-এ যোগাযোগ করুন</a>
 </div></div>
 
 <div id="detail" class="modal"><div class="box">
